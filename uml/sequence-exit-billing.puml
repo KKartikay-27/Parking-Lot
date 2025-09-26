@@ -1,0 +1,25 @@
+@startuml
+' Sequence: EV charging and exit with final billing
+
+actor Driver as D
+participant ParkingManager as PM
+participant BillingStrategy as BS
+participant PricingContext as PC
+participant ParkingLot as LOT
+
+D -> PM: startCharging(ticketId)
+PM -> PM: ticket.evSession = new EVSession(start)
+D -> PM: addChargingKWh(ticketId, 7.5)
+PM -> PM: ticket.evSession.kWh += 7.5
+D -> PM: stopCharging(ticketId)
+PM -> PM: ticket.evSession.end(now)
+
+D -> PM: exit(ticketId, PC)
+PM -> PM: ticket.paidAt = now
+PM -> BS: calculate(ticket, PC)
+BS -> BS: TimeBasedBillingStrategy (duration -> base)
+BS -> BS: ChargingFeeDecorator (session fee + kWh and/or per-minute)
+BS --> PM: Receipt
+PM -> LOT: free spot
+PM --> D: Return receipt (line items + total)
+@enduml

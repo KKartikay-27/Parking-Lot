@@ -1,0 +1,130 @@
+@startuml
+' Class Diagram for Parking Lot LLD
+
+class ParkingLot {
+  +List<Floor> getFloors()
+  +void addFloor(Floor)
+}
+
+class Floor {
+  +int level
+  +List<Spot> getSpots()
+  +void addSpot(Spot)
+}
+
+class Spot {
+  +String id
+  +VehicleType type
+  +boolean hasCharger
+  +int floorNumber
+  +int distanceFromEntry
+  +SpotState state
+  +void occupy()
+  +void hold()
+  +void free()
+}
+
+class Vehicle {
+  +String id
+  +VehicleType type
+  +boolean ev
+}
+
+class Ticket {
+  +String ticketId
+  +String vehicleId
+  +VehicleType vehicleType
+  +String spotId
+  +int floorNumber
+  +Instant issuedAt
+  +Instant paidAt
+  +EVSession evSession
+}
+
+class EVSession {
+  +Instant startedAt
+  +Instant endedAt
+  +double kWhConsumed
+  +void addKWh(double)
+  +void end(Instant)
+}
+
+class ChargeLineItem {
+  +String description
+  +double amount
+}
+
+class Receipt {
+  +String ticketId
+  +List<ChargeLineItem> getLineItems()
+  +double getTotalAmount()
+}
+
+interface SpotAllocationStrategy {
+  +Spot allocate(Vehicle, ParkingLot)
+}
+
+class NearestFirstAllocationStrategy {
+  -boolean preferChargerForEV
+}
+
+interface BillingStrategy {
+  +Receipt calculate(Ticket, PricingContext)
+}
+
+class TimeBasedBillingStrategy
+class ChargingFeeDecorator {
+  -BillingStrategy base
+}
+
+class PricingContext {
+  +double getHourlyRate(VehicleType)
+  +int getBillingUnitMinutes()
+  +double getEvPerKWh()
+  +double getEvPerMinute()
+  +double getEvSessionFee()
+}
+
+class TicketFactory {
+  +Ticket create(String, VehicleType, String, int)
+}
+
+class SpotFactory {
+  +Spot create(String, VehicleType, boolean, int, int)
+}
+
+class ParkingManager {
+  +Ticket enter(Vehicle)
+  +boolean hasAvailability(Vehicle)
+  +void startCharging(String)
+  +void addChargingKWh(String,double)
+  +void stopCharging(String)
+  +Receipt exit(String, PricingContext)
+}
+
+class NoSpotAvailableException
+
+class EntryGate {
+  +Ticket issueTicket(Vehicle)
+  +boolean hasAvailability(Vehicle)
+}
+
+class ExitGate {
+  +Receipt processExit(String, PricingContext)
+}
+
+' Relationships
+ParkingLot o-- Floor
+Floor o-- Spot
+Ticket o-- EVSession
+Receipt o-- "*" ChargeLineItem
+NearestFirstAllocationStrategy ..|> SpotAllocationStrategy
+TimeBasedBillingStrategy ..|> BillingStrategy
+ChargingFeeDecorator --> BillingStrategy
+ParkingManager ..> SpotAllocationStrategy
+ParkingManager ..> BillingStrategy
+ParkingManager ..> TicketFactory
+EntryGate ..> ParkingManager
+ExitGate ..> ParkingManager
+
+@enduml

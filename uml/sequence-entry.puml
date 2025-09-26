@@ -1,0 +1,29 @@
+@startuml
+' Sequence: Vehicle entry and immediate no-spot notification at gate
+
+actor Driver as D
+participant EntryGate as EG
+participant ParkingManager as PM
+participant SpotAllocationStrategy as SAS
+participant ParkingLot as LOT
+
+D -> EG: Arrive with Vehicle
+EG -> PM: hasAvailability(vehicle)?
+PM -> SAS: allocate(vehicle, lot)
+SAS -> LOT: scan floors/spots
+LOT --> SAS: nearest free spot or null
+SAS --> PM: spot or null
+alt spot == null
+  PM --> EG: false
+  EG --> D: Inform: No spot available
+else
+  PM --> EG: true
+  EG -> PM: enter(vehicle)
+  PM -> SAS: allocate(vehicle, lot)
+  SAS --> PM: selected spot
+  PM -> PM: mark spot occupied
+  PM -> PM: issue Ticket
+  PM --> EG: Ticket
+  EG --> D: Provide Ticket with designated spot
+end
+@enduml
